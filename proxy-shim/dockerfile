@@ -1,0 +1,17 @@
+# Use official Node.js LTS image
+FROM node:20-alpine
+
+# Create app directory
+WORKDIR /app
+
+# Install dependencies on container start
+RUN npm install express axios
+
+# Copy your proxy shim file
+COPY index.js .
+
+# Expose port
+EXPOSE 8080
+
+# Run the proxy shim
+CMD ["node", "index.js"]

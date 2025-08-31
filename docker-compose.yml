@@ -1,0 +1,68 @@
+version: "3.9"
+
+services:
+  iframely:
+    image: docker-registry.apps.intra.auston.xyz/iframely:mod-20250831
+    container_name: iframely2
+    restart: unless-stopped
+    ports:
+      - "28061:8061"
+    volumes:
+      - ./config.local.js:/iframely/config.local.js
+    environment:
+      - NODE_ENV=production
+    depends_on:
+      - proxy-shim
+      # - redis
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8061"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  proxy-shim:
+    image: docker-registry.apps.intra.auston.xyz/iframely:proxy-shim-20250831
+    # build:
+    #   context: ./proxy-shim
+    container_name: proxy-shim
+    restart: unless-stopped
+    # working_dir: /app
+    # volumes:
+    #   - ./proxy-shim/index.js:/app/index.js
+    # command: sh -c "npm install express node-fetch axios && node index.js"
+    ports:
+      - "28080:8080"
+    depends_on:
+      - flaresolverr
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:v3.4.0
+    container_name: flaresolverr
+    restart: unless-stopped
+    ports:
+      - "8191:8191"
+    environment:
+      - LOG_LEVEL=info
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    command: ["redis-server", "--save", "900", "1", "--loglevel", "notice"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-h", "localhost", "PING"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+volumes:
+  redis-data:
+
+networks:
+  default:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: "br_iframely"
+    enable_ipv6: true
